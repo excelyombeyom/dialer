@@ -1,5 +1,11 @@
 /* لوحة اتصال محمد — بياناتك على تليفونك */
 const KEY='mdialer.v1';
+const APP_VERSION='5';
+async function hardRefresh(){
+  try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}catch(e){}
+  try{const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}
+  location.href=location.pathname+'?v='+Date.now();
+}
 const THEMES=[
  {id:'barca',name:'برشلونة',note:'أزرق وأحمر وذهبي',c:['#004D98','#A50044','#E9C672']},
  {id:'ahly',name:'الأهلي',note:'أحمر وأسود',c:['#D31A1E','#0B0708','#FFFFFF']},
@@ -58,7 +64,9 @@ function themesView(){
     <div class="tgrid">${THEMES.map(t=>`<div class="tcard ${S.theme===t.id?'on':''}" data-pick-theme="${t.id}">
       <div class="tswatch" style="background:${t.c[1]}">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
       <div class="tname">${t.name}</div><div class="tnote">${t.note}</div></div>`).join('')}</div>
-    <p class="hint">الشكل اللي تختاره بيفضل زي ما هو لما تقفل التطبيق وتفتحه تاني.</p></section>`;
+    <p class="hint">الشكل اللي تختاره بيفضل زي ما هو لما تقفل التطبيق وتفتحه تاني.</p>
+    <button class="btn ghost" data-refresh style="margin-top:8px">تحديث التطبيق</button>
+    <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:8px">النسخة ${APP_VERSION}</div></section>`;
 }
 function favView(){
   const favs=S.contacts.filter(c=>c.fav);
@@ -183,6 +191,7 @@ document.addEventListener('click',e=>{
   if(fv){const c=S.contacts.find(x=>x.id===fv.dataset.fav);if(c){c.fav=!c.fav;render()}return}
   const p=e.target.closest('[data-person]');
   if(p){const c=S.contacts.find(x=>x.id===p.dataset.person);if(c)callPerson(c);return}
+  if(e.target.closest('[data-refresh]')){hardRefresh();return}
   const tp=e.target.closest('[data-pick-theme]');
   if(tp){S.theme=tp.dataset.pickTheme;render();return}
   if(e.target.closest('[data-pick]')){pickContacts();return}
