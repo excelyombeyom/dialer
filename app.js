@@ -1,11 +1,21 @@
 /* لوحة اتصال محمد — بياناتك على تليفونك */
 const KEY='mdialer.v1';
-const DEFAULTS={contacts:[],recent:[]};
+const THEMES=[
+ {id:'barca',name:'برشلونة',note:'أزرق وأحمر وذهبي',c:['#004D98','#A50044','#E9C672']},
+ {id:'ahly',name:'الأهلي',note:'أحمر وأسود',c:['#D31A1E','#0B0708','#FFFFFF']},
+ {id:'modern',name:'حديث',note:'نعناعي وهادي',c:['#35E0A1','#0A0E0D','#EAF6F1']},
+ {id:'classic',name:'كلاسيك',note:'حبر وورق',c:['#C8A96A','#14100C','#F2E4C6']},
+ {id:'iphone',name:'آيفون',note:'فاتح ونظيف',c:['#0A84FF','#F2F2F7','#111114']},
+ {id:'glass',name:'زجاج',note:'بنفسجي ملوّن',c:['#8B7CFF','#FF5CB4','#FFFFFF']},
+ {id:'gold',name:'ذهبي',note:'فخم',c:['#F3D07A','#120C02','#9C7A2C']}
+];
+const DEFAULTS={contacts:[],recent:[],theme:'barca'};
 let S=load(),typed='',q='';
-let TAB=(['pad','contacts','fav'].includes(location.hash.slice(1))?location.hash.slice(1):'pad');
+let TAB=(['pad','contacts','fav','themes'].includes(location.hash.slice(1))?location.hash.slice(1):'pad');
 function load(){try{const r=localStorage.getItem(KEY);if(!r)return structuredClone(DEFAULTS);return Object.assign(structuredClone(DEFAULTS),JSON.parse(r))}catch(e){return structuredClone(DEFAULTS)}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
+function applyTheme(){document.documentElement.dataset.theme=S.theme||'barca'}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 function norm(p){return String(p||'').replace(/[^\d+*#]/g,'')}
@@ -42,6 +52,14 @@ function contactsView(){
       <span class="star ${c.fav?'on':''}" data-fav="${c.id}">★</span></div>`).join(''):(S.contacts.length?'<div class="empty2" style="margin-top:12px">مفيش اسم بالبحث ده.</div>':'<div class="empty2" style="margin-top:12px">لسه مفيش أسماء. دوس «ضيف من جهات اتصال الموبايل» واختار اللي تحبهم.</div>')}
   </section>`;
 }
+function themesView(){
+  return `<section class="card">
+    <div class="sec"><h2>شكل التطبيق</h2><div class="rule"></div><div class="tag">${THEMES.length} أشكال</div></div>
+    <div class="tgrid">${THEMES.map(t=>`<div class="tcard ${S.theme===t.id?'on':''}" data-pick-theme="${t.id}">
+      <div class="tswatch" style="background:${t.c[1]}">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+      <div class="tname">${t.name}</div><div class="tnote">${t.note}</div></div>`).join('')}</div>
+    <p class="hint">الشكل اللي تختاره بيفضل زي ما هو لما تقفل التطبيق وتفتحه تاني.</p></section>`;
+}
 function favView(){
   const favs=S.contacts.filter(c=>c.fav);
   return `<section class="card">
@@ -51,6 +69,7 @@ function favView(){
   </section>`;
 }
 function render(){
+  applyTheme();
   const n=$('#numLine'),w=$('#whoLine'),disp=document.querySelector('.display');
   disp.style.display=TAB==='pad'?'':'none';
   if(TAB!=='pad'){w.textContent='';}
@@ -58,7 +77,7 @@ function render(){
     const hit=S.contacts.find(c=>typed.length>=3&&(norm(c.tel).endsWith(typed)||norm(c.tel).startsWith(typed)));
     w.textContent=hit?hit.name:'';}
   else{n.classList.add('empty');n.textContent='اكتب رقم أو اختار اسم';w.textContent='';}
-  $('#view').innerHTML=TAB==='pad'?padView():TAB==='contacts'?contactsView():favView();
+  $('#view').innerHTML=TAB==='pad'?padView():TAB==='contacts'?contactsView():TAB==='themes'?themesView():favView();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
   save();
 }
@@ -164,6 +183,8 @@ document.addEventListener('click',e=>{
   if(fv){const c=S.contacts.find(x=>x.id===fv.dataset.fav);if(c){c.fav=!c.fav;render()}return}
   const p=e.target.closest('[data-person]');
   if(p){const c=S.contacts.find(x=>x.id===p.dataset.person);if(c)callPerson(c);return}
+  const tp=e.target.closest('[data-pick-theme]');
+  if(tp){S.theme=tp.dataset.pickTheme;render();return}
   if(e.target.closest('[data-pick]')){pickContacts();return}
   if(e.target.closest('[data-manual]')){manualAdd('');return}
 });
